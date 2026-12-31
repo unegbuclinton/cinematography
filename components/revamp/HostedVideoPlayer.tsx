@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import {
+  ArrowUpRight,
   Maximize,
   Minimize,
   Pause,
@@ -64,49 +65,90 @@ export default function HostedVideoPlayer({
           ? "max-w-[480px] aspect-square"
           : "w-full aspect-video";
 
-  // Hosted embed player (YouTube, YouTube Shorts, Vimeo, Google Drive)
-  if (parsed.provider !== "direct") {
-    const autoplayParam =
-      parsed.provider === "youtube"
-        ? `${parsed.embedUrl}&autoplay=1`
-        : parsed.provider === "vimeo"
-          ? `${parsed.embedUrl}&autoplay=1`
-          : parsed.embedUrl;
-
+  // External link (e.g. Instagram /share/... or short TikTok URL that cannot be iframed)
+  if (parsed.provider === "external") {
     return (
       <div
         className={`relative w-full overflow-hidden rounded-xl bg-black border border-film-border/80 ${containerSizing} ${className}`}
       >
-        {embedStarted ? (
-          <iframe
-            src={autoplayParam}
-            title={title}
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
-            allowFullScreen
-            className="h-full w-full border-0"
-          />
-        ) : (
-          <button
-            type="button"
-            onClick={() => setEmbedStarted(true)}
-            aria-label={`Play ${title} (${parsed.label})`}
-            className="group relative h-full w-full focus:outline-none"
+        <MediaImage
+          src={posterUrl}
+          alt={title}
+          priority
+          className="object-cover"
+        />
+        <div className="absolute inset-0 bg-black/45 flex flex-col items-center justify-center gap-4 p-6 text-center">
+          <a
+            href={parsed.originalUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 rounded-full bg-film-ink px-6 py-3.5 font-mono text-xs uppercase tracking-[0.16em] text-film-bg font-semibold hover:bg-film-accent transition-colors shadow-2xl"
           >
-            <MediaImage
-              src={posterUrl}
-              alt={title}
-              priority
-              className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+            <Play className="w-3.5 h-3.5 fill-current" />
+            <span>Watch on {parsed.label.replace(" Link", "")}</span>
+            <ArrowUpRight className="w-4 h-4" />
+          </a>
+          <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-white/70">
+            Opens externally in a new tab
+          </span>
+        </div>
+      </div>
+    );
+  }
+
+  // Hosted embed player (YouTube, YouTube Shorts, Vimeo, Google Drive, Instagram Reel, TikTok)
+  if (parsed.provider !== "direct") {
+    const iframeSrc =
+      parsed.provider === "youtube" || parsed.provider === "vimeo"
+        ? `${parsed.embedUrl}&autoplay=1`
+        : parsed.embedUrl;
+
+    return (
+      <div className={`flex flex-col items-center gap-2.5 w-full ${containerSizing} ${className}`}>
+        <div className="relative h-full w-full overflow-hidden rounded-xl bg-black border border-film-border/80">
+          {embedStarted ? (
+            <iframe
+              src={iframeSrc}
+              title={title}
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+              allowFullScreen
+              className="h-full w-full border-0"
             />
-            <div className="absolute inset-0 bg-black/35 group-hover:bg-black/20 transition-colors flex flex-col items-center justify-center gap-3">
-              <span className="h-16 w-16 rounded-full bg-film-bg/85 border border-white/25 flex items-center justify-center text-film-ink group-hover:bg-film-accent group-hover:text-film-bg group-hover:border-film-accent transition-all shadow-xl">
-                <Play className="w-6 h-6 ml-0.5 fill-current" />
-              </span>
-              <span className="rounded-full bg-black/65 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.18em] text-white/85">
-                Play via {parsed.label}
-              </span>
-            </div>
-          </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setEmbedStarted(true)}
+              aria-label={`Play ${title} (${parsed.label})`}
+              className="group relative h-full w-full focus:outline-none"
+            >
+              <MediaImage
+                src={posterUrl}
+                alt={title}
+                priority
+                className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+              />
+              <div className="absolute inset-0 bg-black/35 group-hover:bg-black/20 transition-colors flex flex-col items-center justify-center gap-3">
+                <span className="h-16 w-16 rounded-full bg-film-bg/85 border border-white/25 flex items-center justify-center text-film-ink group-hover:bg-film-accent group-hover:text-film-bg group-hover:border-film-accent transition-all shadow-xl">
+                  <Play className="w-6 h-6 ml-0.5 fill-current" />
+                </span>
+                <span className="rounded-full bg-black/65 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.18em] text-white/85">
+                  Play via {parsed.label}
+                </span>
+              </div>
+            </button>
+          )}
+        </div>
+
+        {(parsed.provider === "instagram" || parsed.provider === "tiktok") && (
+          <a
+            href={parsed.originalUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.16em] text-film-muted hover:text-film-accent-soft transition-colors"
+          >
+            <span>Open directly on {parsed.label.split(" ")[0]}</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </a>
         )}
       </div>
     );
@@ -160,7 +202,7 @@ export default function HostedVideoPlayer({
         ref={videoRef}
         key={videoUrl}
         src={videoUrl}
-        poster={posterUrl}
+        poster={posterUrl || undefined}
         autoPlay={autoPlay}
         playsInline
         muted={isMuted}

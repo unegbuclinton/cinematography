@@ -1,4 +1,11 @@
-export type VideoProvider = "direct" | "youtube" | "vimeo" | "gdrive";
+export type VideoProvider =
+  | "direct"
+  | "youtube"
+  | "vimeo"
+  | "gdrive"
+  | "instagram"
+  | "tiktok"
+  | "external";
 
 export interface ParsedVideoSource {
   provider: VideoProvider;
@@ -7,6 +14,7 @@ export interface ParsedVideoSource {
   autoPosterUrl?: string;
   suggestedAspect?: "9:16" | "16:9";
   label: string;
+  hint?: string;
 }
 
 export function parseVideoUrl(rawUrl: string): ParsedVideoSource {
@@ -82,12 +90,78 @@ export function parseVideoUrl(rawUrl: string): ParsedVideoSource {
     };
   }
 
-  // Direct video file or local path
+  // Instagram Reel / Post / TV (supports inline embed)
+  const igEmbedMatch = url.match(
+    /instagram\.com\/(reel|reels|p|tv)\/([a-zA-Z0-9_-]+)/i,
+  );
+  if (igEmbedMatch?.[2]) {
+    const kind = igEmbedMatch[1].toLowerCase() === "reels" ? "reel" : igEmbedMatch[1].toLowerCase();
+    const code = igEmbedMatch[2];
+    return {
+      provider: "instagram",
+      embedUrl: `https://www.instagram.com/${kind}/${code}/embed/`,
+      originalUrl: url,
+      suggestedAspect: "9:16",
+      label: "Instagram Reel",
+      hint: "Upload a custom poster image so the card preview looks crisp before playback.",
+    };
+  }
+
+  // Instagram /share/... links (Instagram blocks iframe embedding on share redirects)
+  if (/instagram\.com\/share\//i.test(url) || /instagr\.am\//i.test(url)) {
+    return {
+      provider: "external",
+      embedUrl: url,
+      originalUrl: url,
+      suggestedAspect: "9:16",
+      label: "Instagram Link",
+      hint: "Instagram share links open directly on Instagram. For embedded playback, use the full instagram.com/reel/... URL or YouTube/Vimeo/Drive.",
+    };
+  }
+
+  // TikTok direct video link
+  const tiktokMatch = url.match(/tiktok\.com\/@[^/]+\/video\/(\d+)/i);
+  if (tiktokMatch?.[1]) {
+    return {
+      provider: "tiktok",
+      embedUrl: `https://www.tiktok.com/embed/v2/${tiktokMatch[1]}`,
+      originalUrl: url,
+      suggestedAspect: "9:16",
+      label: "TikTok",
+      hint: "Upload a custom poster image so the card preview looks crisp before playback.",
+    };
+  }
+
+  if (/tiktok\.com\//i.test(url)) {
+    return {
+      provider: "external",
+      embedUrl: url,
+      originalUrl: url,
+      suggestedAspect: "9:16",
+      label: "TikTok Link",
+      hint: "Short TikTok links open directly on TikTok. Paste the full video URL for embedded playback.",
+    };
+  }
+
+  // Direct video file (.mp4, .webm, .mov, local /videos/...)
+  const looksDirectVideo =
+    url.startsWith("/") || /\.(mp4|webm|mov|m4v|ogg)(\?.*)?$/i.test(url);
+
+  if (looksDirectVideo) {
+    return {
+      provider: "direct",
+      embedUrl: url,
+      originalUrl: url,
+      label: "Direct Video",
+    };
+  }
+
+  // Any other external webpage link
   return {
-    provider: "direct",
+    provider: "external",
     embedUrl: url,
     originalUrl: url,
-    label: "Direct Video",
+    label: "External Link",
   };
 }
 
@@ -96,7 +170,7 @@ export function resolvePosterUrl(posterUrl: string, videoUrl: string): string {
     return posterUrl.trim();
   }
   const parsed = parseVideoUrl(videoUrl);
-  return parsed.autoPosterUrl || "/posters/joej-poster.jpg";
+  return parsed.autoPosterUrl || "";
 }
 
 export function sanitizeWhatsAppDigits(input: string): string {
