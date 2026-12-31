@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { unstable_noStore as noStore } from "next/cache";
 import { getSupabaseConfig, isSupabaseConfigured } from "@/lib/supabase/config";
 import { resolvePosterUrl } from "@/lib/video";
 import {
@@ -170,6 +171,10 @@ function createPublicReadClient() {
   const { url, anonKey } = getSupabaseConfig();
   return createClient(url, anonKey, {
     auth: { persistSession: false },
+    global: {
+      fetch: (input, init) =>
+        fetch(input, { ...init, cache: "no-store" }),
+    },
   });
 }
 
@@ -178,6 +183,8 @@ export async function getPortfolioData(): Promise<{
   settings: SiteSettings;
   source: "supabase" | "local";
 }> {
+  noStore();
+
   if (!isSupabaseConfigured()) {
     return {
       projects: [],
