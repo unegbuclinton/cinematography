@@ -5,7 +5,6 @@ import {
   revampCraftPrinciples,
   revampProcess,
   revampProfile,
-  revampProjects,
   revampServices,
 } from "@/data/revamp";
 
@@ -56,7 +55,7 @@ export interface SiteSettings {
   instagramHandle: string;
   instagramUrl: string;
   youtubeUrl: string;
-  vimeoUrl: string;
+  tiktokUrl: string;
 }
 
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
@@ -71,7 +70,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   instagramHandle: revampProfile.contact.instagramHandle,
   instagramUrl: revampProfile.contact.instagramUrl,
   youtubeUrl: "https://youtube.com",
-  vimeoUrl: "https://vimeo.com",
+  tiktokUrl: "",
 };
 
 export const PROJECT_CATEGORY_OPTIONS = [
@@ -95,32 +94,6 @@ function formatAspectLabel(ratio: AspectRatioOption): string {
     default:
       return ratio;
   }
-}
-
-function getFallbackProjects(): PortfolioProject[] {
-  return revampProjects.map((p, idx) => ({
-    id: p.id,
-    slug: p.slug,
-    indexLabel: String(idx + 1).padStart(2, "0"),
-    title: p.title,
-    client: p.client,
-    category: p.category,
-    year: p.year,
-    duration: p.duration,
-    aspectRatio: p.displayRatio,
-    formatLabel: formatAspectLabel(p.displayRatio),
-    videoUrl: p.videoUrl,
-    posterUrl: p.posterUrl,
-    summary: p.summary,
-    story: p.story,
-    contribution: p.contribution,
-    editFocus: p.editFocus,
-    credits: p.credits,
-    stills: p.stills,
-    featured: Boolean(p.featuredInHero),
-    published: true,
-    sortOrder: idx + 1,
-  }));
 }
 
 interface DbProjectRow {
@@ -156,7 +129,7 @@ interface DbSettingsRow {
   instagram_handle: string | null;
   instagram_url: string | null;
   youtube_url: string | null;
-  vimeo_url: string | null;
+  tiktok_url: string | null;
 }
 
 function normalizeAspect(raw?: string | null): AspectRatioOption {
@@ -207,7 +180,7 @@ export async function getPortfolioData(): Promise<{
 }> {
   if (!isSupabaseConfigured()) {
     return {
-      projects: getFallbackProjects(),
+      projects: [],
       settings: DEFAULT_SITE_SETTINGS,
       source: "local",
     };
@@ -226,9 +199,9 @@ export async function getPortfolioData(): Promise<{
     ]);
 
     const projects =
-      !projRes.error && projRes.data && projRes.data.length > 0
+      !projRes.error && projRes.data
         ? (projRes.data as DbProjectRow[]).map(mapDbProject)
-        : getFallbackProjects();
+        : [];
 
     const s = settingsRes.data as DbSettingsRow | null;
     const settings: SiteSettings = s
@@ -243,9 +216,9 @@ export async function getPortfolioData(): Promise<{
             s.whatsapp_message || DEFAULT_SITE_SETTINGS.whatsappMessage,
           instagramHandle:
             s.instagram_handle || DEFAULT_SITE_SETTINGS.instagramHandle,
-          instagramUrl: s.instagram_url || DEFAULT_SITE_SETTINGS.instagramUrl,
-          youtubeUrl: s.youtube_url || DEFAULT_SITE_SETTINGS.youtubeUrl,
-          vimeoUrl: s.vimeo_url || DEFAULT_SITE_SETTINGS.vimeoUrl,
+          instagramUrl: s.instagram_url ?? DEFAULT_SITE_SETTINGS.instagramUrl,
+          youtubeUrl: s.youtube_url ?? DEFAULT_SITE_SETTINGS.youtubeUrl,
+          tiktokUrl: s.tiktok_url ?? DEFAULT_SITE_SETTINGS.tiktokUrl,
         }
       : DEFAULT_SITE_SETTINGS;
 
@@ -256,7 +229,7 @@ export async function getPortfolioData(): Promise<{
     };
   } catch {
     return {
-      projects: getFallbackProjects(),
+      projects: [],
       settings: DEFAULT_SITE_SETTINGS,
       source: "local",
     };

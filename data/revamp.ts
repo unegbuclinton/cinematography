@@ -8,29 +8,6 @@ export interface RevampStill {
   caption: string;
 }
 
-export interface RevampProject {
-  id: string;
-  slug: string;
-  indexLabel: string;
-  title: string;
-  client: string;
-  category: RevampCategory;
-  year: string;
-  duration: string;
-  /** Visual container ratio matching the actual video framing without distortion */
-  displayRatio: "9:16" | "4:3";
-  formatLabel: string;
-  contribution: string[];
-  summary: string;
-  story: string;
-  editFocus: string[];
-  videoUrl: string;
-  posterUrl: string;
-  stills: RevampStill[];
-  credits: { role: string; name: string }[];
-  featuredInHero?: boolean;
-}
-
 export interface RevampService {
   number: string;
   title: string;
@@ -96,123 +73,13 @@ export const revampProfile = {
         url: "https://youtube.com",
       },
       {
-        name: "Vimeo",
-        handle: "vimeo.com/kamsonondi",
-        url: "https://vimeo.com",
+        name: "TikTok",
+        handle: "@kamsonondi",
+        url: "https://tiktok.com",
       },
     ],
   },
 };
-
-export const revampProjects: RevampProject[] = [
-  {
-    id: "rev-1",
-    slug: "joe-j-luxury-vehicles",
-    indexLabel: "01",
-    title: "Joe J Luxury Vehicles",
-    client: "Joe J Luxury Vehicles Services Ltd",
-    category: "Brand & Business",
-    year: "2024",
-    duration: "00:18",
-    displayRatio: "9:16",
-    formatLabel: "9:16 Vertical",
-    contribution: ["Video Editing", "Visual Pacing", "Transition Treatment"],
-    summary:
-      "A punchy vertical brand showcase built to give luxury vehicle listings presence, rhythm, and instant thumb-stopping clarity on social feeds.",
-    story:
-      "Automotive content on social media lives or dies in the first two seconds. This cut pairs confident exterior framing with tight cabin detail shots, rhythmic transitions, and tactile chromatic hits so viewers immediately sense quality without needing a voiceover or heavy text overlays.",
-    editFocus: [
-      "Beat-driven pacing calibrated for short-form retention",
-      "Exterior-to-interior visual rhythm highlighting cabin details",
-      "Stylized transition accents without overwhelming the subject",
-    ],
-    videoUrl: "/videos/video-two.mp4",
-    posterUrl: "/posters/joej-poster.jpg",
-    stills: [
-      {
-        url: "/posters/joej-still-1.jpg",
-        caption: "Cabin detail framing — center console and finish highlights",
-      },
-      {
-        url: "/posters/joej-still-2.jpg",
-        caption: "Chromatic transition beat linking interior sequences",
-      },
-    ],
-    credits: [
-      { role: "Client", name: "Joe J Luxury Vehicles Services Limited" },
-      { role: "Video Editing & Treatment", name: "Kamsochukwu Nnodi" },
-    ],
-    featuredInHero: true,
-  },
-  {
-    id: "rev-2",
-    slug: "best-year-behind-a-lens-fireguy",
-    indexLabel: "02",
-    title: "Best Year Behind a Lens: Fireguy",
-    client: "Personal Creative Reel",
-    category: "Creative Edits",
-    year: "2024",
-    duration: "00:27",
-    displayRatio: "9:16",
-    formatLabel: "9:16 Vertical",
-    contribution: ["Creative Direction", "Video Editing", "Match-Cut Transitions"],
-    summary:
-      "A fast, personality-led vertical transition edit demonstrating how deliberate cut timing and physical match-cuts turn everyday mobile clips into a cohesive reel.",
-    story:
-      "Built as a personal creative piece, this edit focuses on energy, timing, and continuity. Hand-wipe transitions, crisp beat locks, and rapid mood shifts keep the viewer hooked from start to finish — proving that strong storytelling comes from the edit, not an oversized gear truck.",
-    editFocus: [
-      "In-camera and post-production hand-wipe match cuts",
-      "Tight audio-visual sync driving momentum across every beat",
-      "Native 9:16 framing built specifically for mobile screens",
-    ],
-    videoUrl: "/videos/video-one.mp4",
-    posterUrl: "/posters/fireguy-poster.jpg",
-    stills: [
-      {
-        url: "/posters/fireguy-still-1.jpg",
-        caption: "Close-up beat cut inside the transition sequence",
-      },
-    ],
-    credits: [
-      { role: "Creator & Editor", name: "Kamsochukwu Nnodi" },
-      { role: "Format", name: "Mobile Short-Form Edit" },
-    ],
-  },
-  {
-    id: "rev-3",
-    slug: "a-moment-in-time-us",
-    indexLabel: "03",
-    title: "A Moment in Time: Us",
-    client: "Personal Storytelling",
-    category: "Personal Storytelling",
-    year: "2024",
-    duration: "00:21",
-    displayRatio: "4:3",
-    formatLabel: "4:3 Intimate",
-    contribution: ["Mobile Capture", "Editing", "Pacing & Captions"],
-    summary:
-      "An unscripted, warm lifestyle vignette capturing genuine laughter and presence — edited with restraint so the emotion stays front and center.",
-    story:
-      "Not every story needs flashy effects. Sometimes the strongest edit knows when to step back and let real human chemistry breathe. Shot candidly on mobile and shaped with gentle pacing and subtle lyric/caption placement, this piece turns a simple car ride into a keepsake.",
-    editFocus: [
-      "Restrained cut rhythm that preserves natural emotion",
-      "Minimal, well-timed typography that supports the audio",
-      "Warm, cohesive visual feel across candid handheld footage",
-    ],
-    videoUrl: "/videos/video-three.mp4",
-    posterUrl: "/posters/moment-poster.jpg",
-    stills: [
-      {
-        url: "/posters/moment-still-1.jpg",
-        caption: "Candid rhythm — letting unscripted moments carry the frame",
-      },
-    ],
-    credits: [
-      { role: "Mobile Videography & Edit", name: "Kamsochukwu Nnodi" },
-      { role: "Category", name: "Personal Storytelling / Lifestyle" },
-    ],
-  },
-];
 
 export const revampCategories: ("All" | RevampCategory)[] = [
   "All",
@@ -341,15 +208,3 @@ export const revampCraftPrinciples: RevampCraftPrinciple[] = [
       "You work directly with the person filming and editing your story — clear communication, zero agency layers, reliable delivery.",
   },
 ];
-
-export function getRevampProjectBySlug(slug: string): RevampProject | undefined {
-  return revampProjects.find((p) => p.slug === slug);
-}
-
-export function getNextRevampProject(currentSlug: string): RevampProject {
-  const idx = revampProjects.findIndex((p) => p.slug === currentSlug);
-  if (idx === -1 || idx === revampProjects.length - 1) {
-    return revampProjects[0];
-  }
-  return revampProjects[idx + 1];
-}

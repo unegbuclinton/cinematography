@@ -3,7 +3,7 @@
 -- Run this entire script in: Supabase Dashboard -> SQL Editor -> New Query
 -- =============================================================================
 
--- 1. Projects table (lightweight metadata + hosted video links)
+-- 1. Projects table (lightweight metadata + hosted video links; managed in /admin)
 create table if not exists public.projects (
   id uuid primary key default gen_random_uuid(),
   slug text unique not null,
@@ -41,7 +41,7 @@ create table if not exists public.site_settings (
   instagram_handle text not null default '@kamsonondi',
   instagram_url text not null default 'https://instagram.com',
   youtube_url text not null default 'https://youtube.com',
-  vimeo_url text not null default 'https://vimeo.com',
+  tiktok_url text not null default '',
   updated_at timestamptz not null default now()
 );
 
@@ -66,7 +66,16 @@ create trigger set_site_settings_updated_at
   before update on public.site_settings
   for each row execute function public.handle_updated_at();
 
--- 4. Enable Row-Level Security
+-- 4. Role privileges (required alongside Row-Level Security in Supabase)
+grant usage on schema public to anon, authenticated;
+
+grant select on public.projects to anon;
+grant select, insert, update, delete on public.projects to authenticated;
+
+grant select on public.site_settings to anon;
+grant select, insert, update on public.site_settings to authenticated;
+
+-- 5. Enable Row-Level Security
 alter table public.projects enable row level security;
 alter table public.site_settings enable row level security;
 
@@ -127,87 +136,7 @@ create policy "Authenticated admin can update site settings"
   using (true)
   with check (true);
 
--- 5. Seed initial site settings and existing 3 local portfolio videos
+-- 6. Ensure singleton site_settings row exists (projects are added only via /admin)
 insert into public.site_settings (id)
 values (1)
 on conflict (id) do nothing;
-
-insert into public.projects (
-  slug, title, client, category, year, duration, aspect_ratio,
-  video_url, poster_url, summary, story, contribution, edit_focus,
-  credits, stills, featured, published, sort_order
-)
-values
-  (
-    'joe-j-luxury-vehicles',
-    'Joe J Luxury Vehicles',
-    'Joe J Luxury Vehicles Services Ltd',
-    'Brand & Business',
-    '2024',
-    '00:18',
-    '9:16',
-    '/videos/video-two.mp4',
-    '/posters/joej-poster.jpg',
-    'A punchy vertical brand showcase built to give luxury vehicle listings presence, rhythm, and instant thumb-stopping clarity on social feeds.',
-    'Automotive content on social media lives or dies in the first two seconds. This cut pairs confident exterior framing with tight cabin detail shots, rhythmic transitions, and tactile chromatic hits so viewers immediately sense quality without needing heavy text overlays.',
-    array['Video Editing', 'Visual Pacing', 'Transition Treatment'],
-    array[
-      'Beat-driven pacing calibrated for short-form retention',
-      'Exterior-to-interior visual rhythm highlighting cabin details',
-      'Stylized transition accents without overwhelming the subject'
-    ],
-    '[{"role":"Client","name":"Joe J Luxury Vehicles Services Limited"},{"role":"Video Editing & Treatment","name":"Kamsochukwu Nnodi"}]'::jsonb,
-    '[{"url":"/posters/joej-still-1.jpg","caption":"Cabin detail framing — center console and finish highlights"},{"url":"/posters/joej-still-2.jpg","caption":"Chromatic transition beat linking interior sequences"}]'::jsonb,
-    true,
-    true,
-    1
-  ),
-  (
-    'best-year-behind-a-lens-fireguy',
-    'Best Year Behind a Lens: Fireguy',
-    'Personal Creative Reel',
-    'Creative Edits',
-    '2024',
-    '00:27',
-    '9:16',
-    '/videos/video-one.mp4',
-    '/posters/fireguy-poster.jpg',
-    'A fast, personality-led vertical transition edit demonstrating how deliberate cut timing and physical match-cuts turn everyday mobile clips into a cohesive reel.',
-    'Built as a personal creative piece, this edit focuses on energy, timing, and continuity. Hand-wipe transitions, crisp beat locks, and rapid mood shifts keep the viewer hooked from start to finish.',
-    array['Creative Direction', 'Video Editing', 'Match-Cut Transitions'],
-    array[
-      'In-camera and post-production hand-wipe match cuts',
-      'Tight audio-visual sync driving momentum across every beat',
-      'Native 9:16 framing built specifically for mobile screens'
-    ],
-    '[{"role":"Creator & Editor","name":"Kamsochukwu Nnodi"},{"role":"Format","name":"Mobile Short-Form Edit"}]'::jsonb,
-    '[{"url":"/posters/fireguy-still-1.jpg","caption":"Close-up beat cut inside the transition sequence"}]'::jsonb,
-    false,
-    true,
-    2
-  ),
-  (
-    'a-moment-in-time-us',
-    'A Moment in Time: Us',
-    'Personal Storytelling',
-    'Personal Storytelling',
-    '2024',
-    '00:21',
-    '4:3',
-    '/videos/video-three.mp4',
-    '/posters/moment-poster.jpg',
-    'An unscripted, warm lifestyle vignette capturing genuine laughter and presence — edited with restraint so the emotion stays front and center.',
-    'Not every story needs flashy effects. Sometimes the strongest edit knows when to step back and let real human chemistry breathe. Shot candidly on mobile and shaped with gentle pacing and subtle caption placement.',
-    array['Mobile Capture', 'Editing', 'Pacing & Captions'],
-    array[
-      'Restrained cut rhythm that preserves natural emotion',
-      'Minimal, well-timed typography that supports the audio',
-      'Warm, cohesive visual feel across candid handheld footage'
-    ],
-    '[{"role":"Mobile Videography & Edit","name":"Kamsochukwu Nnodi"},{"role":"Category","name":"Personal Storytelling / Lifestyle"}]'::jsonb,
-    '[{"url":"/posters/moment-still-1.jpg","caption":"Candid rhythm — letting unscripted moments carry the frame"}]'::jsonb,
-    false,
-    true,
-    3
-  )
-on conflict (slug) do nothing;

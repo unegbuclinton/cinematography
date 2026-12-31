@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <rect width="64" height="64" rx="14" fill="#0E0D0C" />
+  <rect x="2" y="2" width="60" height="60" rx="12" fill="none" stroke="#2A2622" stroke-width="2" />
+  <!-- Minimalist editorial K monogram -->
+  <path
+    d="M20 17V47M20 33.5L38.5 17M27.5 27.5L41 47"
+    fill="none"
+    stroke="#F3EFE7"
+    stroke-width="3.6"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <!-- Restrained terracotta cinema tally dot -->
+  <circle cx="46" cy="18" r="4" fill="#D47145" />
+</svg>

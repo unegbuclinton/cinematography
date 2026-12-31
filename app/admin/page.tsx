@@ -89,9 +89,9 @@ export default async function AdminPage() {
           s.whatsapp_message || DEFAULT_SITE_SETTINGS.whatsappMessage,
         instagramHandle:
           s.instagram_handle || DEFAULT_SITE_SETTINGS.instagramHandle,
-        instagramUrl: s.instagram_url || DEFAULT_SITE_SETTINGS.instagramUrl,
-        youtubeUrl: s.youtube_url || DEFAULT_SITE_SETTINGS.youtubeUrl,
-        vimeoUrl: s.vimeo_url || DEFAULT_SITE_SETTINGS.vimeoUrl,
+        instagramUrl: s.instagram_url ?? DEFAULT_SITE_SETTINGS.instagramUrl,
+        youtubeUrl: s.youtube_url ?? DEFAULT_SITE_SETTINGS.youtubeUrl,
+        tiktokUrl: s.tiktok_url ?? DEFAULT_SITE_SETTINGS.tiktokUrl,
       }
     : DEFAULT_SITE_SETTINGS;
 
