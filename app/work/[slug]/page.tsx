@@ -1,56 +1,37 @@
 import React from "react";
-import { notFound } from "next/navigation";
 import { Metadata } from "next";
-import { projects, getProjectBySlug, getNextProject } from "@/data/projects";
-import ProjectDetailClient from "@/components/work/ProjectDetailClient";
+import { notFound } from "next/navigation";
+import { getProjectBySlugWithNext } from "@/lib/portfolio-data";
+import RevampProjectDetail from "@/components/revamp/RevampProjectDetail";
 
-interface Props {
-  params: {
-    slug: string;
-  };
+export const dynamic = "force-dynamic";
+
+interface PageProps {
+  params: { slug: string };
 }
 
-export async function generateStaticParams() {
-  return projects.map((project) => ({
-    slug: project.slug,
-  }));
-}
-
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const project = getProjectBySlug(params.slug);
-
-  if (!project) {
-    return {
-      title: "Project Not Found",
-    };
-  }
-
+export async function generateMetadata({
+  params,
+}: PageProps): Promise<Metadata> {
+  const { project } = await getProjectBySlugWithNext(params.slug);
+  if (!project) return { title: "Project Not Found" };
   return {
-    title: `${project.title} — ${project.client}`,
-    description: `${project.tagline} Edited by Kamsochukwu Nnodi for ${project.client}.`,
-    openGraph: {
-      title: `${project.title} | Kamsochukwu Nnodi`,
-      description: project.synopsis,
-      images: [
-        {
-          url: project.posterImage,
-          width: 1920,
-          height: 1080,
-          alt: project.title,
-        },
-      ],
-    },
+    title: project.title,
+    description: project.summary || `${project.title} — ${project.client}`,
   };
 }
 
-export default function ProjectDetailPage({ params }: Props) {
-  const project = getProjectBySlug(params.slug);
+export default async function WorkDetailPage({ params }: PageProps) {
+  const { project, nextProject, settings } = await getProjectBySlugWithNext(
+    params.slug,
+  );
+  if (!project) notFound();
 
-  if (!project) {
-    notFound();
-  }
-
-  const nextProject = getNextProject(project.slug);
-
-  return <ProjectDetailClient project={project} nextProject={nextProject} />;
+  return (
+    <RevampProjectDetail
+      project={project}
+      nextProject={nextProject}
+      settings={settings}
+    />
+  );
 }

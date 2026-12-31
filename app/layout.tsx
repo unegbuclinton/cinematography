@@ -1,13 +1,17 @@
 import type { Metadata } from "next";
-import { Cinzel, Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
+import {
+  Instrument_Serif,
+  Plus_Jakarta_Sans,
+  JetBrains_Mono,
+} from "next/font/google";
 import "./globals.css";
-import Navbar from "@/components/layout/Navbar";
-import Footer from "@/components/layout/Footer";
-import CustomCursor from "@/components/ui/CustomCursor";
+import MotionProvider from "@/components/providers/MotionProvider";
 
-const cinzel = Cinzel({
+const instrumentSerif = Instrument_Serif({
   subsets: ["latin"],
-  variable: "--font-cinzel",
+  weight: "400",
+  style: ["normal", "italic"],
+  variable: "--font-editorial",
   display: "swap",
 });
 
@@ -26,26 +30,26 @@ const mono = JetBrains_Mono({
 export const metadata: Metadata = {
   metadataBase: new URL("https://kamsonondi.com"),
   title: {
-    default: "Kamsochukwu Nnodi — Video Editor | Visual Storyteller",
+    default: "Kamsochukwu Nnodi — Video Editor & Mobile Videographer",
     template: "%s — Kamsochukwu Nnodi",
   },
   description:
-    "A collection of work exploring video editing, visual storytelling, AI-generated visuals, and creative content by Kamsochukwu Nnodi, based in Lagos, Nigeria.",
+    "Mobile videography and intentional video editing for brands, creators, events, and personal stories — based in Lagos, Nigeria, available remotely worldwide.",
   keywords: [
     "Video Editor",
+    "Mobile Videographer",
     "Visual Storyteller",
-    "AI Video",
-    "Social Media Content",
-    "Kamsochukwu Nnodi",
     "Lagos Video Editor",
     "Nigerian Video Editor",
-    "Branded Content",
+    "Short-Form Video Editing",
+    "Brand Reels",
+    "Kamsochukwu Nnodi",
   ],
   authors: [{ name: "Kamsochukwu Nnodi" }],
   openGraph: {
-    title: "Kamsochukwu Nnodi — Video Editor | Visual Storyteller",
+    title: "Kamsochukwu Nnodi — Video Editor & Mobile Videographer",
     description:
-      "Video editing and visual storytelling portfolio.",
+      "Every moment has a story. I make it worth watching. Mobile videography & video editing portfolio.",
     type: "website",
     locale: "en_US",
   },
@@ -59,23 +63,10 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${cinzel.variable} ${jakarta.variable} ${mono.variable}`}
+      className={`${instrumentSerif.variable} ${jakarta.variable} ${mono.variable}`}
     >
-      <body className="bg-background text-text-primary antialiased font-sans selection:bg-accent-gold selection:text-background min-h-screen flex flex-col">
-        {/* Grain overlay for analog film aesthetic */}
-        <div className="film-grain" aria-hidden="true" />
-
-        {/* Context-aware custom cursor for desktop */}
-        <CustomCursor />
-
-        {/* Global Navigation */}
-        <Navbar />
-
-        {/* Main Content Area */}
-        <main className="flex-grow">{children}</main>
-
-        {/* Global Editorial Footer */}
-        <Footer />
+      <body className="bg-film-bg text-film-ink antialiased font-sans selection:bg-film-accent selection:text-film-bg min-h-screen flex flex-col">
+        <MotionProvider>{children}</MotionProvider>
       </body>
     </html>
   );
