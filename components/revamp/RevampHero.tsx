@@ -97,7 +97,7 @@ export default function RevampHero({
               initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-              className="lg:col-span-7 flex flex-col gap-7"
+              className={`${heroProject ? "lg:col-span-7" : "lg:col-span-10"} flex flex-col gap-7`}
             >
               <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] uppercase tracking-[0.2em] text-film-secondary">
                 <span className="inline-flex items-center gap-2 rounded-full border border-film-border bg-film-surface px-3.5 py-1.5">

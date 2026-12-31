@@ -206,36 +206,53 @@ export default function AdminDashboardClient({
     }
   };
 
+  const safeTrim = (val?: string | null) => (val ?? "").trim();
+
+  const extractErrorMessage = (err: unknown, fallback: string) => {
+    if (err instanceof Error) return err.message;
+    if (
+      typeof err === "object" &&
+      err !== null &&
+      "message" in err &&
+      typeof (err as { message?: unknown }).message === "string"
+    ) {
+      return (err as { message: string }).message;
+    }
+    return fallback;
+  };
+
   const handleSaveProject = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
 
-    const slug = (form.slug.trim() || slugifyTitle(form.title)).toLowerCase();
-    const contribution = form.contributionText
+    const cleanTitle = safeTrim(form.title);
+    const slug = (safeTrim(form.slug) || slugifyTitle(cleanTitle)).toLowerCase();
+    const contribution = (form.contributionText ?? "")
       .split(",")
       .map((s) => s.trim())
       .filter(Boolean);
-    const editFocus = form.editFocusText
+    const editFocus = (form.editFocusText ?? "")
       .split("\n")
       .map((s) => s.trim())
       .filter(Boolean);
 
+    const cleanSummary = safeTrim(form.summary);
     const payload = {
       slug,
-      title: form.title.trim(),
-      client: form.client.trim() || "Independent",
-      category: form.category.trim() || "Creative Edits",
-      year: form.year.trim() || String(new Date().getFullYear()),
-      duration: form.duration.trim(),
+      title: cleanTitle,
+      client: safeTrim(form.client) || "Independent",
+      category: safeTrim(form.category) || "Creative Edits",
+      year: safeTrim(form.year) || String(new Date().getFullYear()),
+      duration: safeTrim(form.duration),
       aspect_ratio: form.aspectRatio,
-      video_url: form.videoUrl.trim(),
-      poster_url: form.posterUrl.trim(),
-      summary: form.summary.trim(),
-      story: form.story.trim() || form.summary.trim(),
+      video_url: safeTrim(form.videoUrl),
+      poster_url: safeTrim(form.posterUrl),
+      summary: cleanSummary,
+      story: safeTrim(form.story) || cleanSummary,
       contribution,
       edit_focus: editFocus,
-      featured: form.featured,
-      published: form.published,
+      featured: Boolean(form.featured),
+      published: Boolean(form.published),
       sort_order: Number(form.sortOrder) || 0,
     };
 
@@ -264,9 +281,7 @@ export default function AdminDashboardClient({
       await refreshProjectsFromDb();
       setFormOpen(false);
     } catch (err: unknown) {
-      const message =
-        err instanceof Error ? err.message : "Could not save project.";
-      notify("err", message);
+      notify("err", extractErrorMessage(err, "Could not save project."));
     } finally {
       setSaving(false);
     }
@@ -316,24 +331,22 @@ export default function AdminDashboardClient({
     try {
       const { error } = await supabase.from("site_settings").upsert({
         id: 1,
-        name: settings.name.trim(),
-        role: settings.role.trim(),
-        location: settings.location.trim(),
-        availability: settings.availability.trim(),
-        contact_email: settings.contactEmail.trim(),
-        whatsapp_number: settings.whatsappNumber.trim(),
-        whatsapp_message: settings.whatsappMessage.trim(),
-        instagram_handle: settings.instagramHandle.trim(),
-        instagram_url: settings.instagramUrl.trim(),
-        youtube_url: settings.youtubeUrl.trim(),
-        vimeo_url: settings.vimeoUrl.trim(),
+        name: safeTrim(settings.name),
+        role: safeTrim(settings.role),
+        location: safeTrim(settings.location),
+        availability: safeTrim(settings.availability),
+        contact_email: safeTrim(settings.contactEmail),
+        whatsapp_number: safeTrim(settings.whatsappNumber),
+        whatsapp_message: safeTrim(settings.whatsappMessage),
+        instagram_handle: safeTrim(settings.instagramHandle),
+        instagram_url: safeTrim(settings.instagramUrl),
+        youtube_url: safeTrim(settings.youtubeUrl),
+        tiktok_url: safeTrim(settings.tiktokUrl),
       });
       if (error) throw error;
       notify("ok", "Site & contact settings saved.");
     } catch (err: unknown) {
-      const message =
-        err instanceof Error ? err.message : "Failed to save settings.";
-      notify("err", message);
+      notify("err", extractErrorMessage(err, "Failed to save settings."));
     } finally {
       setSaving(false);
     }
@@ -1085,15 +1098,15 @@ export default function AdminDashboardClient({
 
               <div className="flex flex-col gap-2">
                 <label className="font-mono text-[11px] uppercase tracking-[0.16em] text-film-secondary">
-                  Vimeo URL
+                  TikTok URL
                 </label>
                 <input
                   type="url"
-                  value={settings.vimeoUrl}
+                  value={settings.tiktokUrl ?? ""}
                   onChange={(e) =>
-                    setSettings({ ...settings, vimeoUrl: e.target.value })
+                    setSettings({ ...settings, tiktokUrl: e.target.value })
                   }
-                  placeholder="https://vimeo.com/..."
+                  placeholder="https://tiktok.com/@..."
                   className="rounded-lg border border-film-border bg-film-bg px-4 py-3 text-sm text-film-ink focus:border-film-accent focus:outline-none"
                 />
               </div>

@@ -302,6 +302,20 @@ export default function RevampSelectedWork({
         )}
 
         {/* 2. Uniform Equal-Height Aligned Project Grid */}
+        {visibleProjects.length === 0 ? (
+          <div className="rounded-2xl border border-film-border bg-film-surface/55 px-6 py-16 text-center flex flex-col items-center gap-3">
+            <span className="font-mono text-[11px] uppercase tracking-[0.22em] text-film-muted">
+              New Reel Coming Soon
+            </span>
+            <p className="font-editorial text-2xl sm:text-3xl text-film-ink">
+              Featured cuts are currently being curated.
+            </p>
+            <p className="text-sm text-film-secondary max-w-md font-light">
+              Reach out below to request private work samples or discuss an
+              upcoming project.
+            </p>
+          </div>
+        ) : (
         <div className={`grid ${gridColsClass} gap-8 items-stretch`}>
           {gridProjects.map((project, idx) => (
             <motion.article
@@ -371,6 +385,7 @@ export default function RevampSelectedWork({
             </motion.article>
           ))}
         </div>
+        )}
       </div>
     </section>
   );

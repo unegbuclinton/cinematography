@@ -79,7 +79,7 @@ export default function RevampContact({
       ? { name: "Instagram", url: settings.instagramUrl }
       : null,
     settings.youtubeUrl ? { name: "YouTube", url: settings.youtubeUrl } : null,
-    settings.vimeoUrl ? { name: "Vimeo", url: settings.vimeoUrl } : null,
+    settings.tiktokUrl ? { name: "TikTok", url: settings.tiktokUrl } : null,
   ].filter(Boolean) as { name: string; url: string }[];
 
   return (
