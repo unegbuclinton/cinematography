@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -9,12 +9,14 @@ import {
   Eye,
   EyeOff,
   Film,
+  ImagePlus,
   LogOut,
   Pencil,
   Plus,
   Settings,
   Star,
   Trash2,
+  Upload,
   X,
 } from "lucide-react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -118,10 +120,95 @@ export default function AdminDashboardClient({
     emptyForm(initialProjects.length + 1),
   );
   const [saving, setSaving] = useState(false);
+  const [uploadingPoster, setUploadingPoster] = useState(false);
+  const posterFileRef = useRef<HTMLInputElement>(null);
   const [toast, setToast] = useState<{
     type: "ok" | "err";
     text: string;
   } | null>(null);
+
+  const compressImageFile = (file: File): Promise<{ blob: Blob; dataUrl: string }> =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error("Could not read image file."));
+      reader.onload = () => {
+        const img = new window.Image();
+        img.onerror = () => reject(new Error("Unsupported image format."));
+        img.onload = () => {
+          const maxDim = 960;
+          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+          const w = Math.max(1, Math.round(img.width * scale));
+          const h = Math.max(1, Math.round(img.height * scale));
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          if (!ctx) {
+            reject(new Error("Canvas unavailable."));
+            return;
+          }
+          ctx.drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL("image/jpeg", 0.82);
+          canvas.toBlob(
+            (blob) => {
+              if (!blob) {
+                reject(new Error("Could not compress image."));
+                return;
+              }
+              resolve({ blob, dataUrl });
+            },
+            "image/jpeg",
+            0.82,
+          );
+        };
+        img.src = String(reader.result);
+      };
+      reader.readAsDataURL(file);
+    });
+
+  const handlePosterFileChange = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      notify("err", "Please choose an image file (JPG, PNG, or WebP).");
+      return;
+    }
+
+    setUploadingPoster(true);
+    try {
+      const { blob, dataUrl } = await compressImageFile(file);
+      const safeName = `${Date.now()}-${slugifyTitle(form.title || "poster") || "poster"}.jpg`;
+
+      // Try Supabase Storage "posters" bucket if it exists; otherwise store compact compressed JPEG directly
+      const upload = await supabase.storage
+        .from("posters")
+        .upload(safeName, blob, {
+          contentType: "image/jpeg",
+          upsert: true,
+        });
+
+      if (!upload.error) {
+        const { data: pub } = supabase.storage
+          .from("posters")
+          .getPublicUrl(safeName);
+        if (pub?.publicUrl) {
+          setForm((prev) => ({ ...prev, posterUrl: pub.publicUrl }));
+          notify("ok", "Poster uploaded.");
+          return;
+        }
+      }
+
+      setForm((prev) => ({ ...prev, posterUrl: dataUrl }));
+      notify("ok", "Poster image ready — click Save to apply.");
+    } catch (err: unknown) {
+      notify("err", extractErrorMessage(err, "Could not process image."));
+    } finally {
+      setUploadingPoster(false);
+    }
+  };
 
   const notify = (type: "ok" | "err", text: string) => {
     setToast({ type, text });
@@ -279,6 +366,7 @@ export default function AdminDashboardClient({
       }
 
       await refreshProjectsFromDb();
+      router.refresh();
       setFormOpen(false);
     } catch (err: unknown) {
       notify("err", extractErrorMessage(err, "Could not save project."));
@@ -498,9 +586,14 @@ export default function AdminDashboardClient({
                         required
                         value={form.videoUrl}
                         onChange={(e) => handleVideoUrlChange(e.target.value)}
-                        placeholder="https://youtube.com/shorts/... or https://vimeo.com/... or /videos/clip.mp4"
+                        placeholder="YouTube, Shorts, Instagram Reel, TikTok, Vimeo, Google Drive, or .mp4"
                         className="rounded-lg border border-film-border bg-film-bg px-4 py-3 text-sm text-film-ink placeholder:text-film-muted focus:border-film-accent focus:outline-none"
                       />
+                      {parsedPreview.hint && (
+                        <p className="font-mono text-[11px] text-film-muted leading-relaxed">
+                          {parsedPreview.hint}
+                        </p>
+                      )}
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -777,16 +870,75 @@ export default function AdminDashboardClient({
                   {/* Right Preview & Toggles */}
                   <div className="lg:col-span-4 flex flex-col justify-between gap-6 border-t lg:border-t-0 lg:border-l border-film-border pt-6 lg:pt-0 lg:pl-6">
                     <div className="flex flex-col gap-4">
-                      <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-film-muted">
-                        Card Poster Preview
-                      </span>
-                      <div className="relative aspect-[4/5] w-full max-w-[240px] overflow-hidden rounded-xl border border-film-border bg-film-bg">
+                      <div className="flex items-center justify-between">
+                        <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-film-muted">
+                          Card Poster Preview
+                        </span>
+                        {form.posterUrl && (
+                          <button
+                            type="button"
+                            onClick={() => setForm({ ...form, posterUrl: "" })}
+                            className="font-mono text-[10px] uppercase tracking-wider text-film-muted hover:text-red-400 transition-colors"
+                          >
+                            Clear
+                          </button>
+                        )}
+                      </div>
+
+                      <input
+                        ref={posterFileRef}
+                        type="file"
+                        accept="image/*"
+                        onChange={handlePosterFileChange}
+                        className="hidden"
+                      />
+
+                      <button
+                        type="button"
+                        onClick={() => posterFileRef.current?.click()}
+                        className={`group relative w-full max-w-[240px] overflow-hidden rounded-xl border border-dashed border-film-border-strong bg-film-bg text-left hover:border-film-accent transition-colors ${
+                          form.aspectRatio === "16:9"
+                            ? "aspect-video"
+                            : form.aspectRatio === "1:1"
+                              ? "aspect-square"
+                              : form.aspectRatio === "4:3"
+                                ? "aspect-[4/3]"
+                                : "aspect-[4/5]"
+                        }`}
+                      >
                         <MediaImage
                           src={previewPoster}
-                          alt={form.title || "Poster preview"}
+                          alt={form.title || "Upload poster image"}
                           className="object-cover"
                         />
+                        <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-1.5 text-white">
+                          <ImagePlus className="w-5 h-5 text-film-accent-soft" />
+                          <span className="font-mono text-[10px] uppercase tracking-[0.16em]">
+                            {uploadingPoster ? "Processing..." : "Change Poster"}
+                          </span>
+                        </div>
+                      </button>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={uploadingPoster}
+                          onClick={() => posterFileRef.current?.click()}
+                          className="inline-flex items-center gap-1.5 rounded-full border border-film-border-strong bg-film-bg px-3.5 py-2 font-mono text-[10px] uppercase tracking-[0.16em] text-film-ink hover:border-film-accent hover:text-film-accent-soft transition-colors disabled:opacity-50"
+                        >
+                          <Upload className="w-3.5 h-3.5" />
+                          <span>
+                            {uploadingPoster
+                              ? "Uploading..."
+                              : "Upload Poster Image"}
+                          </span>
+                        </button>
                       </div>
+
+                      <p className="font-mono text-[10px] text-film-muted leading-relaxed">
+                        Click the preview to upload a cover image from your
+                        device, or paste an image URL in the field on the left.
+                      </p>
 
                       <label className="flex items-center gap-3 cursor-pointer pt-2">
                         <input

@@ -2,6 +2,7 @@
 
 import React from "react";
 import Image from "next/image";
+import { Film } from "lucide-react";
 
 interface MediaImageProps {
   src: string;
@@ -12,9 +13,8 @@ interface MediaImageProps {
 }
 
 /**
- * Uses Next/Image for local public assets and native <img> for arbitrary
- * external URLs pasted in /admin (YouTube, Vimeo, Drive, Cloudinary, etc.)
- * so user-supplied thumbnails never fail due to remote hostname restrictions.
+ * Uses Next/Image for local public assets, native <img> for external URLs or
+ * uploaded data URLs, and a calm editorial fallback when no poster is set yet.
  */
 export default function MediaImage({
   src,
@@ -23,7 +23,25 @@ export default function MediaImage({
   priority = false,
   className = "",
 }: MediaImageProps) {
-  const safeSrc = src?.trim() || "/posters/joej-poster.jpg";
+  const safeSrc = src?.trim() || "";
+
+  if (!safeSrc) {
+    return (
+      <div
+        role="img"
+        aria-label={alt}
+        className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-gradient-to-br from-film-elevated via-film-surface to-film-bg p-6 text-center"
+      >
+        <div className="flex h-12 w-12 items-center justify-center rounded-full border border-film-border bg-film-bg/70 text-film-accent">
+          <Film className="h-5 w-5" />
+        </div>
+        <span className="max-w-[20ch] font-editorial text-xl leading-snug text-film-secondary">
+          {alt}
+        </span>
+      </div>
+    );
+  }
+
   const isLocal = safeSrc.startsWith("/");
 
   if (isLocal) {
